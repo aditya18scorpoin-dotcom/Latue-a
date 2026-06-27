@@ -1,0 +1,205 @@
+"use client";
+import React, { useState, useEffect, useRef } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls, Sphere, MeshDistortMaterial, Stars } from '@react-three/drei';
+import { ComposableMap, Geographies, Geography } from "react-simple-maps";
+import { Send, Globe, Sun, Moon, Map as MapIcon, Settings, Menu, Sparkles, Database } from 'lucide-react';
+
+// --- Constants ---
+const GEO_URL = "https://raw.githubusercontent.com/lotusms/world-map-data/main/world.json";
+
+export default function LatueAI() {
+  // State Management
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState([{ role: 'assistant', content: 'Hello, I am Latue. How can I help you today?' }]);
+  const [model, setModel] = useState("Gemini"); // Gemini, Groq, GPT, DeepSeek
+  const [view, setView] = useState("chat"); // chat, map, planets
+  const [apiKeys, setApiKeys] = useState(Array(10).fill(""));
+  const [customModels, setCustomModels] = useState(["", ""]);
+  const [countryDetails, setCountryDetails] = useState({ name: "Click Map", capital: "-", currency: "-", temp: "-" });
+  const [isSidebarOpen, setSidebarOpen] = useState(true);
+
+  // --- Map Logic ---
+  const handleCountryClick = async (geo: any) => {
+    const name = geo.properties.name;
+    // Mock data for demo - in production, fetch from RestCountries API & OpenWeather
+    setCountryDetails({
+      name: name,
+      capital: "Loading...",
+      currency: "...",
+      temp: "24°C"
+    });
+  };
+
+  // --- AI Chat Logic ---
+  const handleSend = async () => {
+    if (!input.trim()) return;
+    const userMsg = { role: 'user', content: input };
+    setMessages(prev => [...prev, userMsg]);
+    setInput("");
+
+    // Simulate "Fast Replying"
+    setTimeout(() => {
+      const response = { 
+        role: 'assistant', 
+        content: `[Mode: ${model}] Processing your request in Hindi, Latin, and English... This is a simulated response from Latue. To enable real replies, connect your API keys in the settings menu.` 
+      };
+      setMessages(prev => [...prev, response]);
+    }, 500);
+  };
+
+  return (
+    <div className="flex h-screen bg-[#0e0e0e] text-gray-200 font-sans overflow-hidden">
+      
+      {/* Sidebar - Gemini Style */}
+      <aside className={`${isSidebarOpen ? 'w-64' : 'w-0'} transition-all duration-300 bg-[#1e1e1e] flex flex-col border-r border-gray-800`}>
+        <div className="p-4 font-bold text-xl flex items-center gap-2">
+          <Sparkles className="text-blue-400" /> Latue <span className="text-xs font-light text-gray-500">by Aditya</span>
+        </div>
+        
+        <nav className="flex-1 px-2 space-y-2">
+          {['Gemini', 'Groq (Fastest)', 'ChatGPT', 'DeepSeek'].map((m) => (
+            <button 
+              key={m}
+              onClick={() => setModel(m)}
+              className={`w-full text-left p-3 rounded-lg hover:bg-gray-800 transition ${model === m ? 'bg-gray-800 border-l-4 border-blue-500' : ''}`}
+            >
+              {m}
+            </button>
+          ))}
+        </nav>
+
+        <div className="p-4 border-t border-gray-800 text-xs text-gray-500">
+          Settings: 10 API Slots Active
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col relative">
+        
+        {/* Upper UI: Multi-View Header */}
+        <div className="h-1/3 border-b border-gray-800 bg-[#131314] relative overflow-hidden">
+          <div className="absolute top-2 right-2 z-10 flex gap-2">
+            <button onClick={() => setView('map')} className="p-2 bg-gray-700 rounded-full hover:bg-blue-600"><MapIcon size={16}/></button>
+            <button onClick={() => setView('planets')} className="p-2 bg-gray-700 rounded-full hover:bg-purple-600"><Globe size={16}/></button>
+            <button onClick={() => setView('chat')} className="p-2 bg-gray-700 rounded-full hover:bg-green-600"><Sun size={16}/></button>
+          </div>
+
+          {view === 'map' && (
+            <div className="w-full h-full flex flex-col items-center justify-center p-4">
+               <div className="text-sm mb-2 text-blue-400 font-mono">
+                 Country: {countryDetails.name} | Capital: {countryDetails.capital} | Temp: {countryDetails.temp}
+               </div>
+               <ComposableMap projectionConfig={{ scale: 140 }} style={{ width: "100%", height: "100%" }}>
+                <Geographies geography={GEO_URL}>
+                  {({ geographies }) =>
+                    geographies.map((geo) => (
+                      <Geography 
+                        key={geo.rsmKey} 
+                        geography={geo} 
+                        onClick={() => handleCountryClick(geo)}
+                        style={{
+                          default: { fill: "#2c2c2c", outline: "none" },
+                          hover: { fill: "#3b82f6", outline: "none" },
+                          pressed: { fill: "#2563eb", outline: "none" },
+                        }}
+                      />
+                    ))
+                  }
+                </Geographies>
+              </ComposableMap>
+            </div>
+          )}
+
+          {view === 'planets' && (
+            <div className="w-full h-full cursor-grab">
+               <Canvas camera={{ position: [0, 0, 5] }}>
+                  <ambientLight intensity={0.5} />
+                  <Stars radius={100} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
+                  <mesh rotation={[0, 0.01, 0]}>
+                    <Sphere args={[1.5, 64, 64]}>
+                      <MeshDistortMaterial color="#3b82f6" speed={2} distort={0.2} />
+                    </Sphere>
+                  </mesh>
+                  <OrbitControls enableZoom={false} />
+               </Canvas>
+               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-gray-500">
+                 3D Solar View: Mars | Earth | Jupiter | Saturn
+               </div>
+            </div>
+          )}
+
+          {view === 'chat' && (
+            <div className="p-8 flex flex-col justify-center h-full">
+              <h1 className="text-4xl font-semibold bg-gradient-to-r from-blue-400 via-purple-500 to-red-400 bg-clip-text text-transparent">
+                Hello, Aditya
+              </h1>
+              <p className="text-gray-500 mt-2">How can I help you with your Multiversal tasks today?</p>
+            </div>
+          )}
+        </div>
+
+        {/* Chat Interface - Gemini UI Clone */}
+        <div className="flex-1 flex flex-col p-4 overflow-y-auto space-y-4">
+          {messages.map((msg, i) => (
+            <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-2xl p-4 rounded-2xl ${msg.role === 'user' ? 'bg-[#2b2b2b]' : 'bg-transparent text-lg'}`}>
+                {msg.content}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Input Area */}
+        <div className="p-4 bg-[#0e0e0e]">
+          <div className="max-w-3xl mx-auto relative">
+            <input 
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+              placeholder="Enter a prompt here..."
+              className="w-full p-4 pr-16 rounded-full bg-[#1e1e1e] border border-gray-700 focus:outline-none focus:border-blue-500 text-gray-100"
+            />
+            <button 
+              onClick={handleSend}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-blue-400 hover:bg-gray-800 rounded-full"
+            >
+              <Send size={24} />
+            </button>
+          </div>
+          <div className="text-center text-[10px] text-gray-600 mt-2">
+            Latue may display inaccurate info. API Slots: 10/10 | Made by Aditya
+          </div>
+        </div>
+      </main>
+
+      {/* Config Modal Section (Hidden by default) */}
+      <div className="hidden fixed inset-0 bg-black/80 backdrop-blur flex items-center justify-center z-50">
+        <div className="bg-[#1e1e1e] p-6 rounded-xl w-96 border border-gray-700">
+          <h2 className="text-xl mb-4">Configuration</h2>
+          {apiKeys.map((_, i) => (
+            <input key={i} placeholder={`API Key ${i+1}`} className="w-full mb-2 p-2 bg-black rounded" />
+          ))}
+          <input placeholder="Model 1 Name" className="w-full mb-2 p-2 bg-black rounded" />
+          <input placeholder="Model 2 Name" className="w-full mb-2 p-2 bg-black rounded" />
+        </div>
+      </div>
+    </div>
+  );
+}{
+  "dependencies": {
+    "lucide-react": "latest",
+    "framer-motion": "latest",
+    "three": "latest",
+    "@react-three/fiber": "latest",
+    "@react-three/drei": "latest",
+    "react-simple-maps": "latest",
+    "axios": "latest",
+    "clsx": "latest",
+    "tailwind-merge": "latest"
+  }
+}const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  headers: { Authorization: `Bearer ${your_groq_key}` },
+  method: 'POST',
+  body: JSON.stringify({ model: 'mixtral-8x7b-32768', messages: [...] })
+});
